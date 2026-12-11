@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#245b3b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Terrace Garden Care</title>
+<style>
+:root{--green:#245b3b;--mint:#eaf4ec;--ink:#1d2b22;--muted:#66756b;--line:#dce7de;--paper:#f7faf7;--white:#fff;--gold:#f3c969}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:linear-gradient(135deg,#19472e,#39794d);color:white;padding:24px 18px 20px;border-radius:0 0 24px 24px}
+header small{opacity:.85;letter-spacing:.08em;text-transform:uppercase}h1{font-size:25px;margin:5px 0}header p{margin:5px 0 0;opacity:.9}
+main{max-width:760px;margin:auto;padding:14px 14px 90px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px 0;position:sticky;top:0;background:var(--paper);z-index:2}
+nav button,.btn{border:0;border-radius:999px;padding:10px 14px;background:var(--mint);color:var(--green);font-weight:650;white-space:nowrap}
+nav button.active,.btn.primary{background:var(--green);color:white}
+section{display:none}section.active{display:block}
+.card{background:white;border:1px solid var(--line);border-radius:17px;padding:15px;margin:10px 0;box-shadow:0 3px 12px #1c45200a}
+h2{font-size:19px;margin:8px 0 12px}h3{font-size:16px;margin:0 0 5px}
+.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.stat{background:var(--mint);border-radius:14px;padding:13px}.stat b{display:block;font-size:22px;color:var(--green)}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:11px;background:white;font:inherit;color:var(--ink)}
+textarea{min-height:75px}form .btn{margin-top:12px}
+.item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:12px 0}
+.item:first-child{border-top:0}.tag{font-size:11px;background:#f2f5e8;color:#59652c;padding:4px 8px;border-radius:99px}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.actions button{font-size:12px;padding:7px 10px}
+button{cursor:pointer}.danger{background:#fff0ee;color:#a33}
+.notice{background:#fff8e7;border:1px solid #f0dfad;border-radius:12px;padding:11px;font-size:13px}
+.plant{display:flex;gap:12px;align-items:center}.emoji{font-size:28px;background:var(--mint);border-radius:13px;padding:9px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><small>Grow well • one day at a time</small><h1>🌿 Terrace Garden Care</h1><p>Your simple home for plant routines, garden notes and growing tips.</p></header>
+<main>
+<nav id="tabs">
+<button class="active" data-tab="home">Home</button><button data-tab="watering">Watering</button><button data-tab="fertilizer">Fertilizer</button><button data-tab="guide">Plant guide</button><button data-tab="health">Plant health</button><button data-tab="growth">Growth log</button><button data-tab="weather">Weather</button>
+</nav>
+<section id="home" class="active">
+<div class="grid">
+<div class="stat"><b id="plantCount">0</b><span class="muted">Plants added</span></div>
+<div class="stat"><b id="waterCount">0</b><span class="muted">Watering tasks due</span></div>
+<div class="stat"><b id="logCount">0</b><span class="muted">Growth entries</span></div>
+</div>
+<div class="card"><h2>🔔 Version 2.0 reminder center</h2><p class="muted">Get a notification when you open the app if watering or fertilizer is due. Notifications require permission and the app to be open.</p><button class="btn primary" id="enableNotifications" type="button">Enable reminders</button><div id="reminderStatus" class="muted" style="margin-top:8px">Notifications are not enabled yet.</div><div id="dueSummary" style="margin-top:10px"></div></div><div class="card"><h2>✅ Daily garden checklist</h2><p class="muted">Tick off today's checks. Your checklist resets automatically each day.</p><div id="dailyChecklist"></div></div><div class="card"><h2>🌱 Add a plant</h2><form id="plantForm">
+<label>Plant name</label><input id="plantName" required placeholder="e.g. Tomato">
+<label>Plant type</label><select id="plantType"><option>Vegetable</option><option>Fruit</option><option>Flower</option><option>Herb</option><option>Other</option></select>
+<label>Water every (days)</label><input id="waterEvery" type="number" min="1" max="60" value="2" required>
+<label>Last watered</label><input id="lastWatered" type="date" required>
+<button class="btn primary">Save plant</button>
+</form></div>
+<div class="card"><h2>🪴 Your plants</h2><div id="plantList" class="muted">No plants yet. Add your first plant above.</div></div>
+<div class="notice">Care tip: Check the top layer of soil before watering. A schedule is a reminder—not a substitute for checking soil moisture, weather and each plant's needs.</div>
+</section>
+<section id="watering"><div class="card"><h2>💧 Watering reminders</h2><p class="muted">Due dates are calculated from each plant's last-watered date and interval.</p><div id="wateringList"></div></div></section>
+<section id="fertilizer">
+<div class="card"><h2>🌾 Fertilizer schedule</h2><form id="feedForm">
+<label>Plant</label><select id="feedPlant"></select>
+<label>Fertilizer / compost</label><input id="feedName" required placeholder="e.g. Vermicompost">
+<label>Next application date</label><input id="feedDate" type="date" required>
+<label>Notes (optional)</label><input id="feedNotes" placeholder="Use a small amount">
+<button class="btn primary">Add schedule</button></form></div>
+<div class="card"><h2>Upcoming feeding</h2><div id="feedList" class="muted">No fertilizer tasks yet.</div></div>
+</section>
+<section id="guide">
+<div class="card"><h2>📖 Quick plant care guide</h2><div id="guides"></div></div>
+<div class="notice">General guidance only. Follow the seed packet or nursery advice for your exact variety and local season.</div>
+</section>
+<section id="health">
+<div class="card"><h2>🩺 Plant health helper</h2><p class="muted">Choose what you notice to see common possibilities and safe first checks. This is not a definitive diagnosis.</p>
+<label>What do you notice?</label><select id="symptom"><option value="yellow">Yellowing leaves</option><option value="spots">Brown or black spots</option><option value="white">White powder on leaves</option><option value="curl">Curled or distorted leaves</option><option value="wilt">Wilting</option><option value="holes">Holes or chewed leaves</option></select>
+<button class="btn primary" onclick="diagnose()">Show possible causes</button><div id="diagnosis" class="card" style="margin-top:12px">Choose a symptom to view common causes and checks.</div></div>
+</section>
+<section id="growth">
+<div class="card"><h2>📸 Plant growth tracker</h2><form id="logForm">
+<label>Plant</label><select id="logPlant"></select>
+<label>Date</label><input id="logDate" type="date" required>
+<label>Height (cm, optional)</label><input id="height" type="number" min="0" step="0.1" placeholder="e.g. 18">
+<label>Growth notes</label><textarea id="logNotes" placeholder="New leaves, flowers, fruit, changes..."></textarea>
+<label>Photo (optional; stored on this device)</label><input id="photo" type="file" accept="image/*">
+<button class="btn primary">Save growth entry</button></form></div>
+<div class="card"><h2>Growth history</h2><div id="logList" class="muted">No entries yet.</div></div>
+</section>
+<section id="weather">
+<div class="card"><h2>☀️ Local weather</h2><p class="muted">Uses your device location and the free Open-Meteo service. Location permission is optional.</p>
+<button class="btn primary" onclick="getWeather()">Get local weather</button><div id="weatherResult" style="margin-top:14px" class="muted">Tap the button to check current conditions and a short forecast.</div></div>
+<div class="notice">Weather data needs an internet connection. Use the forecast as a guide; sheltered terrace conditions can differ from the nearest weather station.</div>
+</section>
+<footer>Terrace Garden Care • Your garden notes stay in this browser on this device.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id), today=()=>new Date().toISOString().slice(0,10);
+let db=JSON.parse(localStorage.getItem('tgc_db')||'{"plants":[],"feeds":[],"logs":[]}');
+function save(){localStorage.setItem('tgc_db',JSON.stringify(db));render()}
+function dateAdd(d,n){let x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)}
+function daysBetween(a,b){return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
+$('lastWatered').value=today();$('feedDate').value=today();$('logDate').value=today();
+$('plantForm').onsubmit=e=>{e.preventDefault();db.plants.push({id:Date.now(),name:$('plantName').value.trim(),type:$('plantType').value,every:+$('waterEvery').value,last:$('lastWatered').value});e.target.reset();$('lastWatered').value=today();$('waterEvery').value=2;save()};
+$('feedForm').onsubmit=e=>{e.preventDefault();if(!db.plants.length)return alert('Add a plant first.');db.feeds.push({id:Date.now(),plant:+$('feedPlant').value,name:$('feedName').value,date:$('feedDate').value,notes:$('feedNotes').value});e.target.reset();$('feedDate').value=today();save()};
+$('logForm').onsubmit=async e=>{e.preventDefault();if(!db.plants.length)return alert('Add a plant first.');let file=$('photo').files[0],photo='';if(file){photo=await new Promise(res=>{let r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file)})}db.logs.unshift({id:Date.now(),plant:+$('logPlant').value,date:$('logDate').value,height:$('height').value,notes:$('logNotes').value,photo});e.target.reset();$('logDate').value=today();save()};
+const checklistItems=['Check soil moisture','Look for pests or leaf changes','Check pots and drainage','Review today’s feeding tasks'];
+function renderReminderCenter(){
+ const dueWater=db.plants.filter(p=>dateAdd(p.last,p.every)<=today()); const dueFeed=db.feeds.filter(f=>f.date<=today());
+ $('dueSummary').innerHTML=`<div class="grid"><div class="stat"><b>${dueWater.length}</b><span class="muted">Watering checks due</span></div><div class="stat"><b>${dueFeed.length}</b><span class="muted">Fertilizer tasks due</span></div></div>`+(dueWater.length||dueFeed.length?'<p class="muted">Check soil before watering. Follow the product label and plant-specific advice for fertilizer.</p>':'<p class="muted">No care tasks are due today. Great work!</p>');
+ const saved=JSON.parse(localStorage.getItem('tgc_checklist')||'{}'); const todays=saved.day===today()?saved.done||[]:[];
+ $('dailyChecklist').innerHTML=checklistItems.map((item,i)=>`<label style="display:flex;align-items:center;gap:9px;font-weight:500"><input type="checkbox" style="width:auto" ${todays.includes(i)?'checked':''} onchange="toggleChecklist(${i},this.checked)"> ${item}</label>`).join('');
+ const status=$('reminderStatus'); if(status)status.textContent=('Notification' in window && Notification.permission==='granted')?'Notifications are enabled. Due reminders are checked when you open the app.':('Notification' in window && Notification.permission==='denied')?'Notifications are blocked in browser settings. You can still see due tasks here.':'Tap Enable reminders and allow notifications.';
+}
+function toggleChecklist(i,checked){let saved=JSON.parse(localStorage.getItem('tgc_checklist')||'{}');if(saved.day!==today())saved={day:today(),done:[]};saved.done=saved.done||[];saved.done=checked?[...new Set([...saved.done,i])]:saved.done.filter(x=>x!==i);localStorage.setItem('tgc_checklist',JSON.stringify(saved));}
+async function enableReminders(){if(!('Notification' in window)){alert('Notifications are not supported by this browser. You can still use the in-app due list.');return;}const permission=await Notification.requestPermission();renderReminderCenter();if(permission==='granted')checkDueNotifications();}
+function checkDueNotifications(){if(!('Notification' in window)||Notification.permission!=='granted')return;const sent=JSON.parse(localStorage.getItem('tgc_notified')||'{}');const due=[];db.plants.filter(p=>dateAdd(p.last,p.every)<=today()).forEach(p=>due.push({key:'water-'+p.id,title:'Watering check',body:`Check soil moisture for ${p.name}.`}));db.feeds.filter(f=>f.date<=today()).forEach(f=>{const plant=db.plants.find(p=>p.id===f.plant);due.push({key:'feed-'+f.id,title:'Fertilizer task due',body:`${f.name} for ${plant?.name||'your plant'} is due. Follow the product label.`});});due.forEach(item=>{if(sent[item.key]!==today()){try{new Notification(item.title,{body:item.body,icon:'./icon-192.png'});sent[item.key]=today();}catch(e){}}});localStorage.setItem('tgc_notified',JSON.stringify(sent));}
+$('enableNotifications').addEventListener('click',enableReminders);
+
+function render(){
+renderReminderCenter();
+$('plantCount').textContent=db.plants.length;$('waterCount').textContent=db.plants.filter(p=>dateAdd(p.last,p.every)<=today()).length;$('logCount').textContent=db.logs.length;
+let opts=db.plants.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('feedPlant').innerHTML=opts;$('logPlant').innerHTML=opts;
+$('plantList').innerHTML=db.plants.length?db.plants.map(p=>`<div class="item"><div class="plant"><span class="emoji">🪴</span><div><b>${esc(p.name)}</b><div class="muted">${esc(p.type)} · water every ${p.every} day(s)</div><div class="muted">Last watered: ${p.last}</div></div></div><div class="actions"><button class="btn" onclick="water(${p.id})">Watered today</button><button class="btn danger" onclick="removePlant(${p.id})">Delete</button></div></div>`).join(''):'No plants yet. Add your first plant above.';
+$('wateringList').innerHTML=db.plants.length?db.plants.map(p=>{let due=dateAdd(p.last,p.every),late=due<=today();return `<div class="item"><div><b>${esc(p.name)}</b><div class="muted">Due: ${due}</div></div><span class="tag">${late?'Check soil today':'Upcoming'}</span></div>`}).join(''):'Add plants on the Home tab to create reminders.';
+$('feedList').innerHTML=db.feeds.length?db.feeds.sort((a,b)=>a.date.localeCompare(b.date)).map(f=>`<div class="item"><div><b>${esc(db.plants.find(p=>p.id===f.plant)?.name||'Plant removed')} — ${esc(f.name)}</b><div class="muted">${f.date} ${esc(f.notes)}</div></div><button class="btn danger" onclick="delFeed(${f.id})">Done / remove</button></div>`).join(''):'No fertilizer tasks yet.';
+$('logList').innerHTML=db.logs.length?db.logs.map(l=>`<div class="item"><div><b>${esc(db.plants.find(p=>p.id===l.plant)?.name||'Plant')}</b><div class="muted">${l.date}${l.height?' · '+l.height+' cm':''}</div><div>${esc(l.notes)}</div>${l.photo?`<img src="${l.photo}" alt="Plant growth photo" style="max-width:120px;border-radius:10px;margin-top:7px">`:''}</div><button class="btn danger" onclick="delLog(${l.id})">Delete</button></div>`).join(''):'No entries yet.';
+}
+function water(id){let p=db.plants.find(x=>x.id===id);p.last=today();save()}
+function removePlant(id){if(confirm('Delete this plant and its reminders?')){db.plants=db.plants.filter(p=>p.id!==id);save()}}
+function delFeed(id){db.feeds=db.feeds.filter(x=>x.id!==id);save()}function delLog(id){db.logs=db.logs.filter(x=>x.id!==id);save()}
+const guides=[['Tomato','Bright sun (about 6–8 hours), steady moisture, support as it grows. Avoid waterlogging.'],['Chilli','Sunny spot, well-drained soil; water when the top soil begins to dry.'],['Tulsi / Basil','Bright light, drainage and regular pinching of tips for bushier growth.'],['Mint','Morning sun or partial shade; keep soil lightly moist and give it room in its own pot.'],['Marigold','Good sunlight and drainage; remove spent flowers to encourage more blooms.'],['Aloe vera','Bright light; let potting mix dry well between waterings. Avoid standing water.']];
+$('guides').innerHTML=guides.map(g=>`<div class="item"><div><b>${g[0]}</b><div class="muted">${g[1]}</div></div></div>`).join('');
+function diagnose(){let data={
+yellow:['Possible causes: overwatering, poor drainage, nutrient shortage, or natural ageing of older leaves.','Check soil moisture and drainage first. Look for whether older or newer leaves are affected. Avoid adding fertilizer until watering is checked.'],
+spots:['Possible causes: fungal or bacterial leaf spot, sun scorch, or splash damage.','Keep leaves dry where practical, improve airflow, remove badly affected fallen leaves, and avoid wetting foliage late in the day.'],
+white:['Possible cause: powdery mildew or mineral residue.','Check whether the white coating wipes away. Improve airflow and avoid crowding. Do not apply household chemicals to edible plants.'],
+curl:['Possible causes: sap-sucking insects, heat stress, irregular watering, or herbicide drift.','Inspect the underside of leaves for insects and check soil moisture. Photograph new growth to track changes.'],
+wilt:['Possible causes: dry root zone, waterlogged roots, heat, or root damage.','Feel the soil several centimetres down before watering. Ensure pots drain freely and give heat-stressed plants temporary shade.'],
+holes:['Possible causes: caterpillars, beetles, snails or slugs.','Inspect leaves in the early morning and evening. Hand-remove visible pests where safe and protect seedlings with suitable garden netting.']};
+let d=data[$('symptom').value];$('diagnosis').innerHTML='<b>'+d[0]+'</b><p>'+d[1]+'</p><small class="muted">If the plant is rapidly declining or the cause is unclear, ask a local nursery or horticulture expert and show clear photos.</small>'}
+async function getWeather(){let el=$('weatherResult');el.textContent='Getting location…';if(!navigator.geolocation){el.textContent='Location is not available in this browser.';return}navigator.geolocation.getCurrentPosition(async pos=>{try{let {latitude,longitude}=pos.coords;let u=`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto`;let r=await fetch(u);if(!r.ok)throw Error();let j=await r.json(),c=j.current,d=j.daily;el.innerHTML=`<div class="grid"><div class="stat"><b>${Math.round(c.temperature_2m)}°C</b><span class="muted">Current temperature</span></div><div class="stat"><b>${c.relative_humidity_2m}%</b><span class="muted">Humidity</span></div><div class="stat"><b>${c.precipitation} mm</b><span class="muted">Current rain</span></div></div><h3 style="margin-top:15px">3-day outlook</h3>${d.time.map((day,i)=>`<div class="item"><b>${day}</b><span>${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}°C · rain chance ${d.precipitation_probability_max[i]}%</span></div>`).join('')}<p class="muted">Wind: ${c.wind_speed_10m} km/h. Source: Open-Meteo.</p>`}catch(e){el.textContent='Weather could not be loaded. Check your internet connection and try again.'}},()=>{el.textContent='Location permission was not granted. Allow location access in your browser and try again.'},{enableHighAccuracy:false,timeout:12000});
+}
+render();
+checkDueNotifications();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDueNotifications()});
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
