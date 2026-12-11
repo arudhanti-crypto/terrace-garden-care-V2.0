@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Terrace Garden Care",
   "short_name": "Garden Care",
-  "description": "Plant watering reminders, fertilizer schedules, care guides, plant health notes, growth tracking and local weather.",
+  "description": "Plant watering reminders, fertilizer schedules, care guides, plant health notes, growth tracking and local weather, daily garden checklists and a reminder center.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -38,7 +38,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <header><small>Grow well • one day at a time</small><h1>🌿 Terrace Garden Care</h1><p>Your simple home for plant routines, garden notes and growing tips.</p></header>
 <main>
 <nav id="tabs">
-<button class="active" data-tab="home">Home</button><button data-tab="watering">Watering</button><button data-tab="fertilizer">Fertilizer</button><button data-tab="guide">Plant guide</button><button data-tab="health">Plant health</button><button data-tab="growth">Growth log</button><button data-tab="weather">Weather</button>
+<button class="active" data-tab="home">Home</button><button data-tab="watering">Watering</button><button data-tab="fertilizer">Fertilizer</button><button data-tab="guide">Plant guide</button><button data-tab="health">Plant health</button><button data-tab="growth">Growth log</button><button data-tab="weather">Weather</button><button data-tab="reminders">Reminder Center</button><button data-tab="checklist">Daily Checklist</button>
 </nav>
 <section id="home" class="active">
 <div class="grid">
@@ -46,7 +46,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <div class="stat"><b id="waterCount">0</b><span class="muted">Watering tasks due</span></div>
 <div class="stat"><b id="logCount">0</b><span class="muted">Growth entries</span></div>
 </div>
-<div class="card"><h2>🔔 Version 2.0 reminder center</h2><p class="muted">Get a notification when you open the app if watering or fertilizer is due. Notifications require permission and the app to be open.</p><button class="btn primary" id="enableNotifications" type="button">Enable reminders</button><div id="reminderStatus" class="muted" style="margin-top:8px">Notifications are not enabled yet.</div><div id="dueSummary" style="margin-top:10px"></div></div><div class="card"><h2>✅ Daily garden checklist</h2><p class="muted">Tick off today's checks. Your checklist resets automatically each day.</p><div id="dailyChecklist"></div></div><div class="card"><h2>🌱 Add a plant</h2><form id="plantForm">
+<div class="card"><h2>🌱 Add a plant</h2><form id="plantForm">
 <label>Plant name</label><input id="plantName" required placeholder="e.g. Tomato">
 <label>Plant type</label><select id="plantType"><option>Vegetable</option><option>Fruit</option><option>Flower</option><option>Herb</option><option>Other</option></select>
 <label>Water every (days)</label><input id="waterEvery" type="number" min="1" max="60" value="2" required>
@@ -85,6 +85,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 <button class="btn primary">Save growth entry</button></form></div>
 <div class="card"><h2>Growth history</h2><div id="logList" class="muted">No entries yet.</div></div>
 </section>
+<section id="reminders">
+<div class="card"><h2>🔔 Reminder Center</h2><p class="muted">A quick view of watering and fertilizer tasks that are due or coming soon.</p><div class="grid"><div class="stat"><b id="dueWater">0</b><span class="muted">Watering due</span></div><div class="stat"><b id="dueFeed">0</b><span class="muted">Feeding due</span></div><div class="stat"><b id="upcomingTasks">0</b><span class="muted">Upcoming (7 days)</span></div></div><h3 style="margin-top:16px">Watering tasks</h3><div id="reminderWaterList"></div><h3 style="margin-top:16px">Fertilizer tasks</h3><div id="reminderFeedList"></div><button class="btn primary" onclick="enableDueNotifications()">Enable reminder notifications</button><p class="muted">Notifications depend on browser/device support and permission. Open this app to refresh your task status.</p><div id="notificationStatus" class="muted" aria-live="polite"></div></div>
+</section>
+<section id="checklist">
+<div class="card"><h2>☑️ Daily Garden Checklist</h2><p class="muted">Tick off these quick checks as you care for your terrace garden. Your ticks reset each day.</p><div id="dailyChecklist"></div><p class="muted" id="checklistProgress"></p><button class="btn" onclick="resetChecklist()">Reset today's checklist</button></div>
+</section>
 <section id="weather">
 <div class="card"><h2>☀️ Local weather</h2><p class="muted">Uses your device location and the free Open-Meteo service. Location permission is optional.</p>
 <button class="btn primary" onclick="getWeather()">Get local weather</button><div id="weatherResult" style="margin-top:14px" class="muted">Tap the button to check current conditions and a short forecast.</div></div>
@@ -104,28 +110,33 @@ $('lastWatered').value=today();$('feedDate').value=today();$('logDate').value=to
 $('plantForm').onsubmit=e=>{e.preventDefault();db.plants.push({id:Date.now(),name:$('plantName').value.trim(),type:$('plantType').value,every:+$('waterEvery').value,last:$('lastWatered').value});e.target.reset();$('lastWatered').value=today();$('waterEvery').value=2;save()};
 $('feedForm').onsubmit=e=>{e.preventDefault();if(!db.plants.length)return alert('Add a plant first.');db.feeds.push({id:Date.now(),plant:+$('feedPlant').value,name:$('feedName').value,date:$('feedDate').value,notes:$('feedNotes').value});e.target.reset();$('feedDate').value=today();save()};
 $('logForm').onsubmit=async e=>{e.preventDefault();if(!db.plants.length)return alert('Add a plant first.');let file=$('photo').files[0],photo='';if(file){photo=await new Promise(res=>{let r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(file)})}db.logs.unshift({id:Date.now(),plant:+$('logPlant').value,date:$('logDate').value,height:$('height').value,notes:$('logNotes').value,photo});e.target.reset();$('logDate').value=today();save()};
-const checklistItems=['Check soil moisture','Look for pests or leaf changes','Check pots and drainage','Review today’s feeding tasks'];
-function renderReminderCenter(){
- const dueWater=db.plants.filter(p=>dateAdd(p.last,p.every)<=today()); const dueFeed=db.feeds.filter(f=>f.date<=today());
- $('dueSummary').innerHTML=`<div class="grid"><div class="stat"><b>${dueWater.length}</b><span class="muted">Watering checks due</span></div><div class="stat"><b>${dueFeed.length}</b><span class="muted">Fertilizer tasks due</span></div></div>`+(dueWater.length||dueFeed.length?'<p class="muted">Check soil before watering. Follow the product label and plant-specific advice for fertilizer.</p>':'<p class="muted">No care tasks are due today. Great work!</p>');
- const saved=JSON.parse(localStorage.getItem('tgc_checklist')||'{}'); const todays=saved.day===today()?saved.done||[]:[];
- $('dailyChecklist').innerHTML=checklistItems.map((item,i)=>`<label style="display:flex;align-items:center;gap:9px;font-weight:500"><input type="checkbox" style="width:auto" ${todays.includes(i)?'checked':''} onchange="toggleChecklist(${i},this.checked)"> ${item}</label>`).join('');
- const status=$('reminderStatus'); if(status)status.textContent=('Notification' in window && Notification.permission==='granted')?'Notifications are enabled. Due reminders are checked when you open the app.':('Notification' in window && Notification.permission==='denied')?'Notifications are blocked in browser settings. You can still see due tasks here.':'Tap Enable reminders and allow notifications.';
-}
-function toggleChecklist(i,checked){let saved=JSON.parse(localStorage.getItem('tgc_checklist')||'{}');if(saved.day!==today())saved={day:today(),done:[]};saved.done=saved.done||[];saved.done=checked?[...new Set([...saved.done,i])]:saved.done.filter(x=>x!==i);localStorage.setItem('tgc_checklist',JSON.stringify(saved));}
-async function enableReminders(){if(!('Notification' in window)){alert('Notifications are not supported by this browser. You can still use the in-app due list.');return;}const permission=await Notification.requestPermission();renderReminderCenter();if(permission==='granted')checkDueNotifications();}
-function checkDueNotifications(){if(!('Notification' in window)||Notification.permission!=='granted')return;const sent=JSON.parse(localStorage.getItem('tgc_notified')||'{}');const due=[];db.plants.filter(p=>dateAdd(p.last,p.every)<=today()).forEach(p=>due.push({key:'water-'+p.id,title:'Watering check',body:`Check soil moisture for ${p.name}.`}));db.feeds.filter(f=>f.date<=today()).forEach(f=>{const plant=db.plants.find(p=>p.id===f.plant);due.push({key:'feed-'+f.id,title:'Fertilizer task due',body:`${f.name} for ${plant?.name||'your plant'} is due. Follow the product label.`});});due.forEach(item=>{if(sent[item.key]!==today()){try{new Notification(item.title,{body:item.body,icon:'./icon-192.png'});sent[item.key]=today();}catch(e){}}});localStorage.setItem('tgc_notified',JSON.stringify(sent));}
-$('enableNotifications').addEventListener('click',enableReminders);
-
 function render(){
-renderReminderCenter();
 $('plantCount').textContent=db.plants.length;$('waterCount').textContent=db.plants.filter(p=>dateAdd(p.last,p.every)<=today()).length;$('logCount').textContent=db.logs.length;
 let opts=db.plants.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('feedPlant').innerHTML=opts;$('logPlant').innerHTML=opts;
 $('plantList').innerHTML=db.plants.length?db.plants.map(p=>`<div class="item"><div class="plant"><span class="emoji">🪴</span><div><b>${esc(p.name)}</b><div class="muted">${esc(p.type)} · water every ${p.every} day(s)</div><div class="muted">Last watered: ${p.last}</div></div></div><div class="actions"><button class="btn" onclick="water(${p.id})">Watered today</button><button class="btn danger" onclick="removePlant(${p.id})">Delete</button></div></div>`).join(''):'No plants yet. Add your first plant above.';
 $('wateringList').innerHTML=db.plants.length?db.plants.map(p=>{let due=dateAdd(p.last,p.every),late=due<=today();return `<div class="item"><div><b>${esc(p.name)}</b><div class="muted">Due: ${due}</div></div><span class="tag">${late?'Check soil today':'Upcoming'}</span></div>`}).join(''):'Add plants on the Home tab to create reminders.';
 $('feedList').innerHTML=db.feeds.length?db.feeds.sort((a,b)=>a.date.localeCompare(b.date)).map(f=>`<div class="item"><div><b>${esc(db.plants.find(p=>p.id===f.plant)?.name||'Plant removed')} — ${esc(f.name)}</b><div class="muted">${f.date} ${esc(f.notes)}</div></div><button class="btn danger" onclick="delFeed(${f.id})">Done / remove</button></div>`).join(''):'No fertilizer tasks yet.';
 $('logList').innerHTML=db.logs.length?db.logs.map(l=>`<div class="item"><div><b>${esc(db.plants.find(p=>p.id===l.plant)?.name||'Plant')}</b><div class="muted">${l.date}${l.height?' · '+l.height+' cm':''}</div><div>${esc(l.notes)}</div>${l.photo?`<img src="${l.photo}" alt="Plant growth photo" style="max-width:120px;border-radius:10px;margin-top:7px">`:''}</div><button class="btn danger" onclick="delLog(${l.id})">Delete</button></div>`).join(''):'No entries yet.';
+renderReminderCenter();renderChecklist();
 }
+const checklistTasks=['Check soil moisture before watering','Look for yellow, spotted or damaged leaves','Check leaf undersides for pests','Remove fallen leaves and garden debris','Check pots and drainage holes','Notice new leaves, flowers or fruit'];
+function renderReminderCenter(){
+ const duePlants=db.plants.map(p=>({...p,due:dateAdd(p.last,p.every)}));
+ const dueWater=duePlants.filter(p=>p.due<=today());
+ const dueFeeds=db.feeds.filter(f=>f.date<=today());
+ const upcoming=duePlants.filter(p=>p.due>today()&&daysBetween(today(),p.due)<=7).length+db.feeds.filter(f=>f.date>today()&&daysBetween(today(),f.date)<=7).length;
+ $('dueWater').textContent=dueWater.length;$('dueFeed').textContent=dueFeeds.length;$('upcomingTasks').textContent=upcoming;
+ $('reminderWaterList').innerHTML=duePlants.length?duePlants.sort((a,b)=>a.due.localeCompare(b.due)).map(p=>`<div class="item"><div><b>${esc(p.name)}</b><div class="muted">Due ${p.due}</div></div><span class="tag">${p.due<=today()?'Due / check soil':'Upcoming'}</span><button class="btn" onclick="water(${p.id})">Watered</button></div>`).join(''):'Add a plant to create watering reminders.';
+ $('reminderFeedList').innerHTML=db.feeds.length?db.feeds.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(f=>`<div class="item"><div><b>${esc(db.plants.find(p=>p.id===f.plant)?.name||'Plant')} — ${esc(f.name)}</b><div class="muted">${f.date}${f.notes?' · '+esc(f.notes):''}</div></div><span class="tag">${f.date<=today()?'Due':'Upcoming'}</span></div>`).join(''):'No fertilizer schedules yet.';
+}
+function renderChecklist(){
+ let saved=JSON.parse(localStorage.getItem('tgc_checklist')||'{}');if(saved.date!==today())saved={date:today(),done:[]};
+ $('dailyChecklist').innerHTML=checklistTasks.map((task,i)=>`<label class="item" style="display:flex;align-items:center;gap:10px;font-size:14px"><input type="checkbox" style="width:auto" ${saved.done.includes(i)?'checked':''} onchange="toggleChecklist(${i},this.checked)"><span>${task}</span></label>`).join('');
+ $('checklistProgress').textContent=`${saved.done.length} of ${checklistTasks.length} tasks completed today.`;
+}
+function toggleChecklist(i,checked){let saved=JSON.parse(localStorage.getItem('tgc_checklist')||'{}');if(saved.date!==today())saved={date:today(),done:[]};saved.done=saved.done||[];saved.done=checked?[...new Set([...saved.done,i])]:saved.done.filter(x=>x!==i);localStorage.setItem('tgc_checklist',JSON.stringify(saved));renderChecklist()}
+function resetChecklist(){localStorage.setItem('tgc_checklist',JSON.stringify({date:today(),done:[]}));renderChecklist()}
+async function enableDueNotifications(){let status=$('notificationStatus');if(!('Notification' in window)){status.textContent='Notifications are not supported by this browser.';return}try{let permission=await Notification.requestPermission();if(permission!=='granted'){status.textContent='Notification permission was not granted. You can still view tasks in Reminder Center.';return}let waterDue=db.plants.filter(p=>dateAdd(p.last,p.every)<=today()).length;let feedDue=db.feeds.filter(f=>f.date<=today()).length;new Notification('Terrace Garden Care',{body:`You have ${waterDue} watering task(s) and ${feedDue} fertilizer task(s) to check.`});status.textContent='Notifications enabled. Open Reminder Center to refresh due tasks.'}catch(e){status.textContent='Could not enable notifications on this device.'}}
 function water(id){let p=db.plants.find(x=>x.id===id);p.last=today();save()}
 function removePlant(id){if(confirm('Delete this plant and its reminders?')){db.plants=db.plants.filter(p=>p.id!==id);save()}}
 function delFeed(id){db.feeds=db.feeds.filter(x=>x.id!==id);save()}function delLog(id){db.logs=db.logs.filter(x=>x.id!==id);save()}
@@ -142,8 +153,6 @@ let d=data[$('symptom').value];$('diagnosis').innerHTML='<b>'+d[0]+'</b><p>'+d[1
 async function getWeather(){let el=$('weatherResult');el.textContent='Getting location…';if(!navigator.geolocation){el.textContent='Location is not available in this browser.';return}navigator.geolocation.getCurrentPosition(async pos=>{try{let {latitude,longitude}=pos.coords;let u=`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto`;let r=await fetch(u);if(!r.ok)throw Error();let j=await r.json(),c=j.current,d=j.daily;el.innerHTML=`<div class="grid"><div class="stat"><b>${Math.round(c.temperature_2m)}°C</b><span class="muted">Current temperature</span></div><div class="stat"><b>${c.relative_humidity_2m}%</b><span class="muted">Humidity</span></div><div class="stat"><b>${c.precipitation} mm</b><span class="muted">Current rain</span></div></div><h3 style="margin-top:15px">3-day outlook</h3>${d.time.map((day,i)=>`<div class="item"><b>${day}</b><span>${Math.round(d.temperature_2m_min[i])}–${Math.round(d.temperature_2m_max[i])}°C · rain chance ${d.precipitation_probability_max[i]}%</span></div>`).join('')}<p class="muted">Wind: ${c.wind_speed_10m} km/h. Source: Open-Meteo.</p>`}catch(e){el.textContent='Weather could not be loaded. Check your internet connection and try again.'}},()=>{el.textContent='Location permission was not granted. Allow location access in your browser and try again.'},{enableHighAccuracy:false,timeout:12000});
 }
 render();
-checkDueNotifications();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDueNotifications()});
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }
